@@ -72,6 +72,59 @@ def test_exclude(repo, capsys):
     assert paths("src", "static", "--exclude", "src/vendor") == ["static/app.min.js"]
 
 
+def test_pyproject_config(repo, capsys):
+    repo.write("app.py", "# TODO keep\n# BUG custom tag\n# FIXME default tag\n")
+    repo.write("vendor/lib.py", "# TODO not ours\n")
+    repo.write("gen/out.py", "# TODO generated\n")
+    repo.write("pyproject.toml", '[tool.todo-age]\ntags = ["TODO", "BUG"]\nexclude = ["vendor/"]\n')
+    repo.commit(days_ago=10)
+
+    def found(*args):
+        assert main(["-C", str(repo.path / "gen"), "--format", "json", *args]) == 0
+        return sorted((i["file"], i["tag"]) for i in json.loads(capsys.readouterr().out)["items"])
+
+    assert found() == [("app.py", "BUG"), ("app.py", "TODO"), ("gen/out.py", "TODO")]
+    assert found("--tags", "FIXME") == [("app.py", "FIXME")]
+    assert found("--exclude", "gen/") == [("app.py", "BUG"), ("app.py", "TODO")]
+
+
+def test_pyproject_config_lines_are_not_markers(repo, capsys):
+    repo.write(
+        "pyproject.toml",
+        '[project]\nname = "demo"  # TODO pick a name\n\n'
+        '[tool.todo-age]\ntags = [\n  "TODO",\n  "FIXME",\n]\n\n'
+        "[tool.ruff]\n# FIXME raise the line length\n",
+    )
+    repo.commit(days_ago=3)
+    assert main(["-C", str(repo.path), "--format", "json"]) == 0
+    items = json.loads(capsys.readouterr().out)["items"]
+    assert sorted((i["line"], i["tag"]) for i in items) == [(2, "TODO"), (11, "FIXME")]
+
+
+def test_pyproject_without_section_uses_defaults(repo, capsys):
+    repo.write("app.py", "# HACK default tag\n")
+    repo.write("pyproject.toml", '[project]\nname = "demo"\n')
+    repo.commit(days_ago=1)
+    assert main(["-C", str(repo.path), "--format", "json"]) == 0
+    assert [i["tag"] for i in json.loads(capsys.readouterr().out)["items"]] == ["HACK"]
+
+
+@pytest.mark.parametrize(
+    "toml, message",
+    [
+        ('[tool.todo-age]\ntags = "TODO"\n', "tags must be a list of strings"),
+        ("[tool.todo-age]\nexclude = [1]\n", "exclude must be a list of strings"),
+        ("[tool.todo-age]\nexcludes = []\n", "unknown key in [tool.todo-age]: excludes"),
+        ("[tool.todo-age\n", "can't read pyproject.toml"),
+    ],
+)
+def test_bad_pyproject_config(repo, capsys, toml, message):
+    repo.write("app.py", "# TODO\n")
+    repo.write("pyproject.toml", toml)
+    assert main(["-C", str(repo.path)]) == 2
+    assert message in capsys.readouterr().err
+
+
 def test_not_a_repo(tmp_path):
     with pytest.raises(GitError):
         scan(tmp_path)

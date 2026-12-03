@@ -27,7 +27,7 @@ cd your-repo
 todo-age
 ```
 
-No dependencies, no configuration. It runs in well under a second on most repos.
+Nothing to configure. It runs in well under a second on most repos.
 
 ## Common uses
 
@@ -55,6 +55,18 @@ todo-age --format json | jq '.items[0]'
 | `--fail-if-older-than AGE` | Exit with status 1 if anything is older than `AGE`. Useful in CI. |
 | `--repo-url URL` | In Markdown output, link each location to its line on GitHub, and issue references like `TODO(#123)` to the issue. |
 | `-C DIR` | Run in another directory. |
+
+## Configuration
+
+To keep the same tags or excludes for everyone on a project, add them to the `pyproject.toml` at the root of the repo:
+
+```toml
+[tool.todo-age]
+tags = ["TODO", "FIXME", "BUG"]
+exclude = ["vendor/", "*.min.js"]
+```
+
+`--tags` on the command line replaces the configured tags, and `--exclude` adds to the configured excludes.
 
 ## How it works
 

@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-03
+
+### Added
+- Optional settings in `pyproject.toml` under `[tool.todo-age]`: `tags` and `exclude`, read from the repository root. `--tags` replaces the configured tags, and `--exclude` adds to the configured excludes. The settings' own lines aren't reported as markers.
+
 ## [0.4.0] - 2026-11-19
 
 ### Added

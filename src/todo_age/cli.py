@@ -6,8 +6,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import __version__, report
-from .scan import DEFAULT_TAGS, GitError, Item, scan
+from . import __version__, config, report
+from .scan import DEFAULT_TAGS, GitError, Item, repo_root, scan
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -24,13 +24,14 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         metavar="PATH",
-        help="skip files or folders matching PATH, like vendor/ or '*.min.js' (repeatable)",
+        help="skip files or folders matching PATH, like vendor/ or '*.min.js' (repeatable, "
+        "added to any excludes in pyproject.toml)",
     )
     parser.add_argument("--author", help="only show markers whose author name or email contains this text")
     parser.add_argument(
         "--tags",
-        default=",".join(DEFAULT_TAGS),
-        help=f"comma-separated markers to look for (default: {','.join(DEFAULT_TAGS)})",
+        help="comma-separated markers to look for, overriding pyproject.toml "
+        f"(default: {','.join(DEFAULT_TAGS)})",
     )
     parser.add_argument(
         "--by-author",
@@ -64,14 +65,21 @@ def main(argv: list[str] | None = None) -> int:
         fail_age = report.parse_age(args.fail_if_older_than) if args.fail_if_older_than else None
     except ValueError as exc:
         parser.error(str(exc))
-    tags = tuple(t.strip() for t in args.tags.split(",") if t.strip())
-    if not tags:
-        parser.error("--tags needs at least one marker")
+    if args.tags is not None:
+        tags = tuple(t.strip() for t in args.tags.split(",") if t.strip())
+        if not tags:
+            parser.error("--tags needs at least one marker")
 
     try:
-        pathspecs = tuple(args.paths) + tuple(f":(exclude){p}" for p in args.exclude)
-        items = scan(Path(args.directory), tags, pathspecs)
-    except GitError as exc:
+        root = repo_root(Path(args.directory))
+        settings = config.load(root)
+        if args.tags is None:
+            tags = settings.tags or DEFAULT_TAGS
+        excludes = settings.exclude + tuple(args.exclude)
+        pathspecs = tuple(args.paths) + tuple(f":(exclude){p}" for p in excludes)
+        items = scan(root, tags, pathspecs)
+        items = [i for i in items if not (i.path == "pyproject.toml" and i.line in settings.own_lines)]
+    except (GitError, config.ConfigError) as exc:
         print(f"todo-age: {exc}", file=sys.stderr)
         return 2
 
