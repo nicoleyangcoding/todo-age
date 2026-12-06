@@ -13,5 +13,5 @@ Small, focused releases. Suggestions are welcome in [issues](https://github.com/
 - [x] Show the issue number when a marker references one, like `TODO(#123)`
 
 ## Later
-- [ ] `--since <commit>`: only markers added after a given commit, for pull request checks
+- [x] `--since <commit>`: only markers added after a given commit, for pull request checks
 - [ ] Publish to PyPI so `pipx install todo-age` works

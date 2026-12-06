@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-06
+
+### Added
+- `--since REV` shows only the markers added after a branch, tag or commit, plus uncommitted ones, so a pull request check can list just the TODOs it adds (`todo-age --since origin/main`).
+
 ## [0.5.0] - 2026-12-03
 
 ### Added

@@ -7,14 +7,17 @@ import sys
 from pathlib import Path
 
 from . import __version__, config, report
-from .scan import DEFAULT_TAGS, GitError, Item, repo_root, scan
+from .scan import DEFAULT_TAGS, GitError, Item, commits_since, repo_root, scan
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="todo-age",
         description="List every TODO, FIXME and HACK in a git repo, oldest first.",
-        epilog="Examples:\n  todo-age\n  todo-age --older-than 1y\n  todo-age src --format markdown",
+        epilog=(
+            "Examples:\n  todo-age\n  todo-age --older-than 1y\n  todo-age src --format markdown\n"
+            "  todo-age --since origin/main"
+        ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("paths", nargs="*", help="limit the search to these files or folders")
@@ -26,6 +29,11 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help="skip files or folders matching PATH, like vendor/ or '*.min.js' (repeatable, "
         "added to any excludes in pyproject.toml)",
+    )
+    parser.add_argument(
+        "--since",
+        metavar="REV",
+        help="only show markers added after REV (a branch, tag or commit), plus uncommitted ones",
     )
     parser.add_argument("--author", help="only show markers whose author name or email contains this text")
     parser.add_argument(
@@ -79,6 +87,9 @@ def main(argv: list[str] | None = None) -> int:
         pathspecs = tuple(args.paths) + tuple(f":(exclude){p}" for p in excludes)
         items = scan(root, tags, pathspecs)
         items = [i for i in items if not (i.path == "pyproject.toml" and i.line in settings.own_lines)]
+        if args.since:
+            new = commits_since(root, args.since)
+            items = [i for i in items if not i.committed or i.commit in new]
     except (GitError, config.ConfigError) as exc:
         print(f"todo-age: {exc}", file=sys.stderr)
         return 2

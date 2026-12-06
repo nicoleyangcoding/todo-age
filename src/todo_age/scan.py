@@ -64,6 +64,16 @@ def repo_root(path: Path) -> Path:
     return Path(out)
 
 
+def commits_since(root: Path, rev: str) -> set[str]:
+    """Commits reachable from HEAD but not from rev, like the commits of a pull request."""
+    if rev.startswith("-"):
+        raise GitError(f"not a commit: {rev}")
+    base = git(root, "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}").strip()
+    if not base:
+        raise GitError(f"not a commit: {rev} (in a shallow clone, fetch more history)")
+    return set(git(root, "rev-list", f"{base}..HEAD").split())
+
+
 def tag_pattern(tags: tuple[str, ...]) -> re.Pattern[str]:
     alternatives = "|".join(re.escape(tag) for tag in tags)
     return re.compile(rf"(?<![A-Za-z0-9_])({alternatives})(?![A-Za-z0-9_])")

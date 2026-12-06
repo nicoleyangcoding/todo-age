@@ -263,3 +263,30 @@ def test_by_author(repo, capsys):
     main(["-C", str(repo.path), "--by-author", "--limit", "1"])
     assert "Showing 1 of 3 authors" in capsys.readouterr().out
     assert main(["-C", str(repo.path), "--by-author", "--fail-if-older-than", "2y"]) == 1
+
+
+def test_since_shows_only_new_markers(repo, capsys):
+    _setup(repo)
+    repo.run("tag", "base")
+    repo.write(
+        "api/routes.js", "// FIXME race condition\nconst a = 1;\n/* HACK: temporary */\n// TODO retry\n"
+    )
+    repo.commit(days_ago=1, author="Kim", email="kim@example.com")
+    repo.write("new.py", "# XXX not committed yet\n")
+    assert main(["-C", str(repo.path), "--since", "base", "--format", "json"]) == 0
+    items = json.loads(capsys.readouterr().out)["items"]
+    found = [(r["file"], r["author"]) for r in items]
+    assert found == [("api/routes.js", "Kim"), ("new.py", "(uncommitted)")]
+
+
+def test_since_head_leaves_only_uncommitted(repo, capsys):
+    _setup(repo)
+    assert main(["-C", str(repo.path), "--since", "HEAD"]) == 0
+    assert "No TODOs found." in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("rev", ["no-such-branch", "--all"])
+def test_since_bad_revision(repo, capsys, rev):
+    _setup(repo)
+    assert main(["-C", str(repo.path), f"--since={rev}"]) == 2
+    assert f"not a commit: {rev}" in capsys.readouterr().err

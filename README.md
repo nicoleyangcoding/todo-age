@@ -35,6 +35,7 @@ Nothing to configure. It runs in well under a second on most repos.
 todo-age --older-than 1y            # only the ones older than a year
 todo-age --author dana              # one person's markers (matches name or email)
 todo-age --by-author                # who owns the debt: count, median and oldest per person
+todo-age --since origin/main        # only the ones this branch adds, for a pull request
 todo-age src/billing                # one folder
 todo-age --exclude vendor/          # skip a folder (repeat for more)
 todo-age --tags TODO,FIXME,BUG      # your own set of markers
@@ -46,6 +47,7 @@ todo-age --format json | jq '.items[0]'
 | --- | --- |
 | `--older-than AGE` | Hide markers newer than `AGE`. Ages look like `90d`, `6m`, `2y`. |
 | `--exclude PATH` | Skip files or folders matching `PATH` (a folder like `vendor/` or a pattern like `*.min.js`). Repeat it for more. |
+| `--since REV` | Only markers added in commits after `REV` (a branch, tag or commit), plus uncommitted ones. In CI, check out with `fetch-depth: 0` so `REV` is there. |
 | `--author TEXT` | Only markers whose blamed author name or email contains `TEXT`. |
 | `--by-author` | One row per author with their marker count, median age and oldest marker. Works with every `--format`. |
 | `--tags LIST` | Markers to look for. Default: `TODO,FIXME,HACK,XXX`. |
