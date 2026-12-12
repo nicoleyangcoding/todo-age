@@ -290,3 +290,34 @@ def test_since_bad_revision(repo, capsys, rev):
     _setup(repo)
     assert main(["-C", str(repo.path), f"--since={rev}"]) == 2
     assert f"not a commit: {rev}" in capsys.readouterr().err
+
+
+def test_badge(repo, capsys):
+    _setup(repo)
+
+    def badge(*args):
+        assert main(["-C", str(repo.path), "--format", "badge", *args]) == 0
+        return json.loads(capsys.readouterr().out)
+
+    expected = {"schemaVersion": 1, "label": "median TODO age", "message": "3mo", "color": "green"}
+    assert badge() == expected
+    assert badge("--limit", "1") == expected
+    assert badge("--older-than", "1y")["color"] == "red"
+    none = badge("--tags", "XXX")
+    assert (none["message"], none["color"]) == ("none", "brightgreen")
+
+
+@pytest.mark.parametrize(
+    ("days", "color"),
+    [(179, "green"), (180, "yellow"), (364, "yellow"), (365, "orange"), (729, "orange"), (730, "red")],
+)
+def test_badge_colors(repo, days, color):
+    repo.write("a.py", "# TODO x\n")
+    repo.commit(days_ago=days)
+    assert json.loads(report.badge(scan(repo.path), time.time()))["color"] == color
+
+
+def test_badge_rejects_by_author(repo, capsys):
+    with pytest.raises(SystemExit):
+        main(["-C", str(repo.path), "--by-author", "--format", "badge"])
+    assert "can't be combined with --by-author" in capsys.readouterr().err

@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-12
+
+### Added
+- `--format badge` prints the median marker age as JSON for a [shields.io endpoint badge](https://shields.io/badges/endpoint-badge). The README has a workflow that keeps the badge up to date.
+
 ## [0.6.0] - 2026-12-06
 
 ### Added

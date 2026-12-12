@@ -46,7 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="summarize per author: marker count, median age and oldest",
     )
-    parser.add_argument("--format", choices=["table", "markdown", "json", "csv"], default="table")
+    parser.add_argument("--format", choices=["table", "markdown", "json", "csv", "badge"], default="table")
     parser.add_argument(
         "--limit", type=int, metavar="N", help="show at most N markers, or authors with --by-author"
     )
@@ -68,6 +68,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
+    if args.by_author and args.format == "badge":
+        parser.error("--format badge can't be combined with --by-author")
     try:
         min_age = report.parse_age(args.older_than) if args.older_than else None
         fail_age = report.parse_age(args.fail_if_older_than) if args.fail_if_older_than else None
@@ -120,6 +122,8 @@ def print_items(args: argparse.Namespace, items: list[Item], now: float) -> None
         print(report.as_json(shown, now))
     elif args.format == "csv":
         sys.stdout.write(report.as_csv(shown, now))
+    elif args.format == "badge":
+        print(report.badge(items, now))
     elif args.format == "markdown":
         print(report.markdown(shown, now, args.repo_url))
     else:

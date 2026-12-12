@@ -15,6 +15,7 @@ from .scan import Item
 DAY = 86400
 _AGE = re.compile(r"^\s*(\d+)\s*(d|w|m|mo|y)\s*$", re.IGNORECASE)
 _UNIT_DAYS = {"d": 1, "w": 7, "m": 30, "mo": 30, "y": 365}
+_BADGE_COLORS = ((180, "green"), (365, "yellow"), (730, "orange"))
 
 
 def parse_age(text: str) -> int:
@@ -175,6 +176,17 @@ def markdown(items: list[Item], now: float, repo_url: str | None = None) -> str:
 
 def as_json(items: list[Item], now: float) -> str:
     return json.dumps({"summary": summary(items, now), "items": _rows(items, now)}, indent=2)
+
+
+def badge(items: list[Item], now: float) -> str:
+    """JSON for a shields.io endpoint badge."""
+    if not items:
+        message, color = "none", "brightgreen"
+    else:
+        median = int(statistics.median(age_days(i, now) for i in items))
+        message = human_age(median)
+        color = next((c for limit, c in _BADGE_COLORS if median < limit), "red")
+    return json.dumps({"schemaVersion": 1, "label": "median TODO age", "message": message, "color": color})
 
 
 def as_csv(items: list[Item], now: float) -> str:
