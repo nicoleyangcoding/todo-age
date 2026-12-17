@@ -119,13 +119,13 @@ def main(argv: list[str] | None = None) -> int:
 def print_items(args: argparse.Namespace, items: list[Item], now: float) -> None:
     shown = items[: args.limit] if args.limit else items
     if args.format == "json":
-        print(report.as_json(shown, now))
+        print(report.as_json(shown, items, now))
     elif args.format == "csv":
         sys.stdout.write(report.as_csv(shown, now))
     elif args.format == "badge":
         print(report.badge(items, now))
     elif args.format == "markdown":
-        print(report.markdown(shown, now, args.repo_url))
+        print(report.markdown(shown, items, now, args.repo_url))
     else:
         if shown:
             print(report.table(shown, now))

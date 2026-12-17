@@ -2,6 +2,15 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - 2026-12-17
+
+### Added
+- A README recipe for a monthly workflow that keeps one open issue listing the oldest markers, creating it the first time and updating it after that.
+- Markdown output ends with "Showing the N oldest of M." when `--limit` hides some markers.
+
+### Fixed
+- With `--limit`, the summary in Markdown and JSON output counted only the markers shown. It now counts every match, as the table already did.
+
 ## [0.7.0] - 2026-12-12
 
 ### Added

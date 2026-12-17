@@ -8,7 +8,7 @@ Small, focused releases. Suggestions are welcome in [issues](https://github.com/
 - [x] Optional config in `pyproject.toml` (`[tool.todo-age]`) for tags and excludes
 
 ## 0.3
-- [ ] Monthly GitHub Action recipe that opens or updates an issue with the oldest markers
+- [x] Monthly GitHub Action recipe that opens or updates an issue with the oldest markers
 - [x] Badge endpoint showing the median TODO age
 - [x] Show the issue number when a marker references one, like `TODO(#123)`
 

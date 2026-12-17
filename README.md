@@ -136,6 +136,43 @@ Then add this to your README, with your own `OWNER/REPO`. The repo has to be pub
 ![Median TODO age](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/OWNER/REPO/badges/todo-age.json)
 ```
 
+## Keep an issue with the oldest TODOs
+
+This workflow runs on the first of every month. It writes the 25 oldest markers to an open issue called "Oldest TODOs", creating the issue the first time. Each run replaces the issue's text, so it stays one current list instead of a pile of new issues. Close the issue to start a fresh one next month.
+
+```yaml
+name: Oldest TODOs
+on:
+  schedule:
+    - cron: "0 9 1 * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: pipx install git+https://github.com/nicoleyangcoding/todo-age@v0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          todo-age --format markdown --limit 25 --repo-url "$REPO_URL" > "$RUNNER_TEMP/todos.md"
+          number=$(gh issue list --state open --search 'in:title "Oldest TODOs"' --json number,title \
+            --jq '[.[] | select(.title == "Oldest TODOs")][0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/todos.md"
+          else
+            gh issue create --title "Oldest TODOs" --body-file "$RUNNER_TEMP/todos.md"
+          fi
+```
+
+Change `--limit 25` or add filters like `--older-than 6m` to suit the project. `workflow_dispatch` lets you run it by hand from the Actions tab.
+
 ## Contributing
 
 Bug reports and small pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [roadmap](ROADMAP.md).

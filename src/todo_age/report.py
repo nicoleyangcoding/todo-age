@@ -155,14 +155,14 @@ def table(items: list[Item], now: float, width: int | None = None) -> str:
     return "\n".join(lines)
 
 
-def markdown(items: list[Item], now: float, repo_url: str | None = None) -> str:
+def markdown(shown: list[Item], items: list[Item], now: float, repo_url: str | None = None) -> str:
     out = [
         f"**{summary(items, now)}**",
         "",
         "| Age | Author | Location | Text |",
         "| --- | --- | --- | --- |",
     ]
-    for row in _rows(items, now):
+    for row in _rows(shown, now):
         loc = f"{row['file']}:{row['line']}"
         if repo_url and row["commit"]:
             loc = f"[{loc}]({repo_url}/blob/{row['commit']}/{row['file']}#L{row['line']})"
@@ -171,11 +171,13 @@ def markdown(items: list[Item], now: float, repo_url: str | None = None) -> str:
             ref = f"#{row['issue']}"
             text = text.replace(ref, f"[{ref}]({repo_url}/issues/{row['issue']})", 1)
         out.append(f"| {row['age']} | {row['author']} | {loc} | {text} |")
+    if len(shown) < len(items):
+        out += ["", f"Showing the {len(shown)} oldest of {len(items)}."]
     return "\n".join(out)
 
 
-def as_json(items: list[Item], now: float) -> str:
-    return json.dumps({"summary": summary(items, now), "items": _rows(items, now)}, indent=2)
+def as_json(shown: list[Item], items: list[Item], now: float) -> str:
+    return json.dumps({"summary": summary(items, now), "items": _rows(shown, now)}, indent=2)
 
 
 def badge(items: list[Item], now: float) -> str:

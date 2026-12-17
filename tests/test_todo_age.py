@@ -174,6 +174,26 @@ def test_markdown_links(repo, capsys):
     assert "](https://github.com/x/y/blob/" in out
 
 
+def test_markdown_limit_keeps_full_summary(repo, capsys):
+    _setup(repo)
+    main(["-C", str(repo.path), "--format", "markdown", "--limit", "2"])
+    out = capsys.readouterr().out
+    assert out.startswith("**4 markers, ")
+    rows = [line for line in out.splitlines() if line.startswith("| ")][2:]
+    assert len(rows) == 2
+    assert out.rstrip().endswith("Showing the 2 oldest of 4.")
+    main(["-C", str(repo.path), "--format", "markdown"])
+    assert "Showing the" not in capsys.readouterr().out
+
+
+def test_json_limit_keeps_full_summary(repo, capsys):
+    _setup(repo)
+    main(["-C", str(repo.path), "--format", "json", "--limit", "1"])
+    data = json.loads(capsys.readouterr().out)
+    assert data["summary"].startswith("4 markers, ")
+    assert [i["file"] for i in data["items"]] == ["old.py"]
+
+
 def test_csv(repo, capsys):
     _setup(repo)
     main(["-C", str(repo.path), "--format", "csv"])
